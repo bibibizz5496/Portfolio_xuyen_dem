@@ -3,6 +3,7 @@ localStorage.removeItem("thaihung_portfolio_data_v2");
 const PASS_KEY = "thaihung_admin_password_v1";
 const SESSION_KEY = "thaihung_admin_session_v1";
 const THEME_KEY = "thaihung_theme_v1";
+const API_URL = "/api/portfolio";
 
 const DEFAULT_DATA = {
   profile: {
@@ -53,32 +54,84 @@ const DEFAULT_DATA = {
 };
 
 // ===== Helpers =====
-function loadData() {
+function normalizeData(parsed) {
+  if (!parsed || typeof parsed !== "object") return structuredClone(DEFAULT_DATA);
+  return {
+    profile: { ...DEFAULT_DATA.profile, ...(parsed.profile || {}) },
+    skills: Array.isArray(parsed.skills) ? parsed.skills : DEFAULT_DATA.skills,
+    projects: Array.isArray(parsed.projects) ? parsed.projects : DEFAULT_DATA.projects,
+    blog: Array.isArray(parsed.blog) ? parsed.blog : DEFAULT_DATA.blog,
+  };
+}
+
+function loadLocalData() {
   try {
     const raw = localStorage.getItem(DATA_KEY);
     if (!raw) return structuredClone(DEFAULT_DATA);
-    const parsed = JSON.parse(raw);
-    return {
-      profile: { ...DEFAULT_DATA.profile, ...(parsed.profile || {}) },
-      skills: Array.isArray(parsed.skills) ? parsed.skills : DEFAULT_DATA.skills,
-      projects: Array.isArray(parsed.projects) ? parsed.projects : DEFAULT_DATA.projects,
-      blog: Array.isArray(parsed.blog) ? parsed.blog : DEFAULT_DATA.blog,
-    };
+    return normalizeData(JSON.parse(raw));
   } catch {
     return structuredClone(DEFAULT_DATA);
   }
 }
 
-function saveData() {
+async function fetchServerData() {
+  try {
+    const res = await fetch(API_URL, { cache: "no-store" });
+    if (!res.ok) return;
+    const serverData = await res.json();
+    if (serverData && typeof serverData === "object") {
+      state = normalizeData(serverData);
+      localStorage.setItem(DATA_KEY, JSON.stringify(state));
+      renderAll();
+      if (!adminDrawer.classList.contains("hidden")) {
+        renderDrawerTab();
+      }
+    }
+  } catch (err) {
+    console.warn("Không kết nối được server, dùng dữ liệu cục bộ:", err.message);
+  }
+}
+
+async function saveData() {
+  // Lưu tạm localStorage để phản hồi tức thì
   localStorage.setItem(DATA_KEY, JSON.stringify(state));
+
+  // Đồng bộ thẳng lên Neon PostgreSQL qua server.js
+  try {
+    const res = await fetch(API_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "x-admin-password": getPassword(),
+      },
+      body: JSON.stringify(state),
+    });
+
+    if (res.status === 401) {
+      alert("Sai mật khẩu Admin trên server! Vui lòng đăng xuất và đăng nhập lại đúng mật khẩu đã cài ở Render (ADMIN_PASSWORD).");
+      return false;
+    }
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      alert("Lưu lên PostgreSQL thất bại: " + (errData.error || res.statusText));
+      return false;
+    }
+
+    return true;
+  } catch (err) {
+    console.error("saveData error:", err);
+    alert("Lỗi kết nối server khi lưu dữ liệu!");
+    return false;
+  }
 }
 
 function getPassword() {
-  return localStorage.getItem(PASS_KEY) || "admin123";
+  return sessionStorage.getItem(PASS_KEY) || localStorage.getItem(PASS_KEY) || "admin123";
 }
 
 function isAdmin() {
-  return localStorage.getItem(SESSION_KEY) === "true";
+  return sessionStorage.getItem(SESSION_KEY) === "true" || localStorage.getItem(SESSION_KEY) === "true";
 }
 
 function esc(str) {
@@ -90,7 +143,7 @@ function esc(str) {
     .replaceAll("'", "&#39;");
 }
 
-let state = loadData();
+let state = loadLocalData();
 let activeTab = "profile";
 let logoClickCount = 0;
 let logoClickTimer = null;
@@ -289,21 +342,50 @@ window.addEventListener("hashchange", checkHashAdmin);
 
 // Login / Logout events
 closeLoginBtn.addEventListener("click", closeLoginModal);
-loginForm.addEventListener("submit", (e) => {
+loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (loginPassword.value === getPassword()) {
-    localStorage.setItem(SESSION_KEY, "true");
+  const enteredPass = loginPassword.value;
+
+  // Xác thực mật khẩu trực tiếp với Server nếu có backend
+  try {
+    const res = await fetch(API_URL, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "x-admin-password": enteredPass,
+      },
+      body: JSON.stringify(state),
+    });
+
+    if (res.status === 401) {
+      loginError.classList.remove("hidden");
+      return;
+    }
+
+    sessionStorage.setItem(PASS_KEY, enteredPass);
+    sessionStorage.setItem(SESSION_KEY, "true");
     closeLoginModal();
     renderAll();
     openDrawer();
-  } else {
-    loginError.classList.remove("hidden");
+  } catch {
+    // Fallback nếu chạy offline
+    if (enteredPass === getPassword()) {
+      sessionStorage.setItem(PASS_KEY, enteredPass);
+      sessionStorage.setItem(SESSION_KEY, "true");
+      closeLoginModal();
+      renderAll();
+      openDrawer();
+    } else {
+      loginError.classList.remove("hidden");
+    }
   }
 });
 
 openDrawerBtn.addEventListener("click", openDrawer);
 closeDrawerBtn.addEventListener("click", closeDrawer);
 logoutBtn.addEventListener("click", () => {
+  sessionStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(PASS_KEY);
   localStorage.removeItem(SESSION_KEY);
   closeDrawer();
   renderAll();
@@ -320,6 +402,62 @@ tabButtons.forEach((btn) => {
 
 // ===== Admin Studio Drawer Content =====
 function renderDrawerTab() {
+  if (activeTab === "profile") {
+    drawerBody.innerHTML = `
+      <form id="profileForm" class="form-group">
+        <div class="form-group">
+          <label>Badge nhỏ trên cùng</label>
+          <input name="badge" class="input" value="${esc(state.profile.badge)}" required />
+        </div>
+        <div class="form-group">
+          <label>Tên chính (Hero Title)</label>
+          <input name="titlePrefix" class="input" value="${esc(state.profile.titlePrefix)}" required />
+        </div>
+        <div class="form-group">
+          <label>Định hướng nổi bật (Gradient)</label>
+          <input name="titleHighlight" class="input" value="${esc(state.profile.titleHighlight)}" required />
+        </div>
+        <div class="form-group">
+          <label>Mô tả ngắn (Hero Lead)</label>
+          <textarea name="lead" class="textarea" required>${esc(state.profile.lead)}</textarea>
+        </div>
+        <div class="form-group">
+          <label>Giới thiệu bản thân (About)</label>
+          <textarea name="about" class="textarea" required>${esc(state.profile.about)}</textarea>
+        </div>
+        <div class="form-group">
+          <label>Link GitHub</label>
+          <input name="github" class="input" value="${esc(state.profile.github)}" />
+        </div>
+        <button type="submit" class="btn btn-primary">Lưu thông tin cá nhân</button>
+      </form>
+    `;
+
+    document.getElementById("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      btn.textContent = "Đang lưu...";
+      const fd = new FormData(e.target);
+      state.profile = {
+        badge: fd.get("badge").trim(),
+        titlePrefix: fd.get("titlePrefix").trim(),
+        titleHighlight: fd.get("titleHighlight").trim(),
+        lead: fd.get("lead").trim(),
+        about: fd.get("about").trim(),
+        github: fd.get("github").trim(),
+      };
+      const ok = await saveData();
+      renderAll();
+      btn.disabled = false;
+      btn.textContent = ok ? "✓ Đã lưu lên PostgreSQL!" : "Lưu thông tin cá nhân";
+      setTimeout(() => {
+        btn.textContent = "Lưu thông tin cá nhân";
+      }, 2000);
+    });
+    return;
+  }
+
   if (activeTab === "skills") {
     drawerBody.innerHTML = `
       <form id="skillForm" class="form-group">
@@ -364,7 +502,7 @@ function renderDrawerTab() {
     const submitBtn = document.getElementById("skillSubmitBtn");
     const cancelBtn = document.getElementById("skillCancelBtn");
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
       const editIndex = Number(fd.get("editIndex"));
@@ -374,11 +512,11 @@ function renderDrawerTab() {
         desc: fd.get("desc").trim(),
       };
       if (editIndex >= 0) {
-        state.skills[editIndex] = item; // Cập nhật kỹ năng cũ
+        state.skills[editIndex] = item;
       } else {
-        state.skills.push(item); // Thêm mới
+        state.skills.push(item);
       }
-      saveData();
+      await saveData();
       renderAll();
       renderDrawerTab();
     });
@@ -405,9 +543,9 @@ function renderDrawerTab() {
     });
 
     drawerBody.querySelectorAll("[data-del-skill]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         state.skills.splice(Number(btn.dataset.delSkill), 1);
-        saveData();
+        await saveData();
         renderAll();
         renderDrawerTab();
       });
@@ -471,7 +609,7 @@ function renderDrawerTab() {
     const submitBtn = document.getElementById("projSubmitBtn");
     const cancelBtn = document.getElementById("projCancelBtn");
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
       const editIndex = Number(fd.get("editIndex"));
@@ -484,11 +622,11 @@ function renderDrawerTab() {
         link: fd.get("link").trim(),
       };
       if (editIndex >= 0) {
-        state.projects[editIndex] = item; // Cập nhật dự án cũ
+        state.projects[editIndex] = item;
       } else {
-        state.projects.unshift(item); // Thêm mới
+        state.projects.unshift(item);
       }
-      saveData();
+      await saveData();
       renderAll();
       renderDrawerTab();
     });
@@ -518,138 +656,9 @@ function renderDrawerTab() {
     });
 
     drawerBody.querySelectorAll("[data-del-proj]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         state.projects.splice(Number(btn.dataset.delProj), 1);
-        saveData();
-        renderAll();
-        renderDrawerTab();
-      });
-    });
-    return;
-  }
-
-  if (activeTab === "skills") {
-    drawerBody.innerHTML = `
-      <form id="skillForm" class="form-group">
-        <div class="form-group">
-          <label>Tên kỹ năng</label>
-          <input name="name" class="input" placeholder="Ví dụ: Python & Pandas" required />
-        </div>
-        <div class="form-group">
-          <label>Mức độ (0 - 100)</label>
-          <input name="level" type="number" min="0" max="100" class="input" value="80" required />
-        </div>
-        <div class="form-group">
-          <label>Mô tả ngắn</label>
-          <input name="desc" class="input" placeholder="Làm sạch dữ liệu, trực quan hóa..." />
-        </div>
-        <button type="submit" class="btn btn-primary">+ Thêm kỹ năng</button>
-      </form>
-      <div class="form-group">
-        <label>Danh sách kỹ năng (${state.skills.length})</label>
-        ${
-          state.skills.length === 0
-            ? `<p class="muted">Chưa có kỹ năng nào.</p>`
-            : state.skills
-                .map(
-                  (s, i) => `
-            <div class="admin-list-item">
-              <span><strong>${esc(s.name)}</strong> (${esc(s.level)}%)</span>
-              <button class="btn-sm btn-danger" data-del-skill="${i}">Xóa</button>
-            </div>`
-                )
-                .join("")
-        }
-      </div>
-    `;
-    document.getElementById("skillForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      state.skills.push({
-        name: fd.get("name").trim(),
-        level: Number(fd.get("level")) || 0,
-        desc: fd.get("desc").trim(),
-      });
-      saveData();
-      renderAll();
-      renderDrawerTab();
-    });
-    drawerBody.querySelectorAll("[data-del-skill]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.skills.splice(Number(btn.dataset.delSkill), 1);
-        saveData();
-        renderAll();
-        renderDrawerTab();
-      });
-    });
-    return;
-  }
-
-  if (activeTab === "projects") {
-    drawerBody.innerHTML = `
-      <form id="projectForm" class="form-group">
-        <div class="form-group">
-          <label>Tên dự án</label>
-          <input name="title" class="input" placeholder="Tên dự án..." required />
-        </div>
-        <div class="form-group">
-          <label>Loại / Nhãn</label>
-          <input name="category" class="input" placeholder="Case Study / Data Analysis" value="Project" />
-        </div>
-        <div class="form-group">
-          <label>Năm</label>
-          <input name="year" class="input" value="2026" />
-        </div>
-        <div class="form-group">
-          <label>Mô tả ngắn</label>
-          <textarea name="desc" class="textarea" required></textarea>
-        </div>
-        <div class="form-group">
-          <label>Công nghệ (cách nhau dấu phẩy)</label>
-          <input name="tags" class="input" placeholder="Python, SQL, Power BI" />
-        </div>
-        <div class="form-group">
-          <label>Link GitHub / Demo</label>
-          <input name="link" class="input" placeholder="https://github.com/..." />
-        </div>
-        <button type="submit" class="btn btn-primary">+ Thêm dự án</button>
-      </form>
-      <div class="form-group">
-        <label>Danh sách dự án (${state.projects.length})</label>
-        ${
-          state.projects.length === 0
-            ? `<p class="muted">Chưa có dự án nào.</p>`
-            : state.projects
-                .map(
-                  (p, i) => `
-            <div class="admin-list-item">
-              <span><strong>${esc(p.title)}</strong></span>
-              <button class="btn-sm btn-danger" data-del-proj="${i}">Xóa</button>
-            </div>`
-                )
-                .join("")
-        }
-      </div>
-    `;
-    document.getElementById("projectForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      state.projects.unshift({
-        title: fd.get("title").trim(),
-        category: fd.get("category").trim(),
-        year: fd.get("year").trim(),
-        desc: fd.get("desc").trim(),
-        tags: fd.get("tags").trim(),
-        link: fd.get("link").trim(),
-      });
-      saveData();
-      renderAll();
-      renderDrawerTab();
-    });
-    drawerBody.querySelectorAll("[data-del-proj]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.projects.splice(Number(btn.dataset.delProj), 1);
-        saveData();
+        await saveData();
         renderAll();
         renderDrawerTab();
       });
@@ -695,7 +704,7 @@ function renderDrawerTab() {
         }
       </div>
     `;
-    document.getElementById("blogForm").addEventListener("submit", (e) => {
+    document.getElementById("blogForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
       state.blog.unshift({
@@ -704,14 +713,14 @@ function renderDrawerTab() {
         tag: fd.get("tag").trim(),
         date: fd.get("date").trim(),
       });
-      saveData();
+      await saveData();
       renderAll();
       renderDrawerTab();
     });
     drawerBody.querySelectorAll("[data-del-blog]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         state.blog.splice(Number(btn.dataset.delBlog), 1);
-        saveData();
+        await saveData();
         renderAll();
         renderDrawerTab();
       });
@@ -721,24 +730,16 @@ function renderDrawerTab() {
 
   if (activeTab === "security") {
     drawerBody.innerHTML = `
-      <form id="passForm" class="form-group">
-        <label>Đổi mật khẩu Admin</label>
-        <input name="newPass" type="password" class="input" placeholder="Mật khẩu mới (tối thiểu 4 ký tự)" minlength="4" required />
-        <button type="submit" class="btn btn-primary">Cập nhật mật khẩu</button>
-      </form>
+      <div class="form-group">
+        <label>Mật khẩu Admin</label>
+        <p class="muted">Khi chạy trên Render, mật khẩu Admin được quản lý qua biến môi trường <strong>ADMIN_PASSWORD</strong> trên Dashboard của Render để đảm bảo bảo mật.</p>
+      </div>
       <div class="form-group">
         <label>Sao lưu &amp; Khôi phục dữ liệu</label>
         <button id="exportBtn" type="button" class="btn btn-ghost">Xuất dữ liệu JSON</button>
         <button id="resetAllBtn" type="button" class="btn btn-danger">Khôi phục mặc định (Xóa hết)</button>
       </div>
     `;
-    document.getElementById("passForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const np = new FormData(e.target).get("newPass");
-      localStorage.setItem(PASS_KEY, np);
-      e.target.reset();
-      alert("Đã đổi mật khẩu Admin thành công!");
-    });
     document.getElementById("exportBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -748,10 +749,10 @@ function renderDrawerTab() {
       a.click();
       URL.revokeObjectURL(url);
     });
-    document.getElementById("resetAllBtn").addEventListener("click", () => {
+    document.getElementById("resetAllBtn").addEventListener("click", async () => {
       if (confirm("Khôi phục toàn bộ dữ liệu về mặc định ban đầu?")) {
         state = structuredClone(DEFAULT_DATA);
-        saveData();
+        await saveData();
         renderAll();
         renderDrawerTab();
       }
@@ -762,3 +763,4 @@ function renderDrawerTab() {
 // ===== Init =====
 renderAll();
 checkHashAdmin();
+fetchServerData();
