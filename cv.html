@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV — Nguyễn Thái Hưng | Thực tập sinh Lập trình viên</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --text: #111827;
+      --muted: #4b5563;
+      --accent: #0f172a;
+      --line: #d1d5db;
+      --bg: #0f172a;
+      --paper: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 12px 48px;
+      font-size: 13.5px;
+    }
+
+    .toolbar {
+      max-width: 210mm;
+      margin: 0 auto 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: opacity 0.18s ease;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22d3ee 0%, #8b5cf6 100%);
+      color: #050816;
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn.editing {
+      background: #065f46;
+      border-color: #10b981;
+      color: #ecfdf5;
+    }
+
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background: var(--paper);
+      padding: 18mm 20mm;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      border-radius: 2px;
+      outline: none;
+    }
+
+    .page[contenteditable="true"] {
+      box-shadow: 0 0 0 2px #22d3ee, 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    header {
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .role {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #334155;
+      margin-top: 2px;
+    }
+
+    .contact {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .contact a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    section {
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+    }
+
+    p {
+      color: #1f2937;
+      text-align: justify;
+    }
+
+    .skills-grid {
+      display: grid;
+      gap: 5px;
+    }
+
+    .skill-row strong {
+      display: inline-block;
+      min-width: 150px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .item {
+      margin-bottom: 13px;
+    }
+
+    .item:last-child {
+      margin-bottom: 0;
+    }
+
+    .item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .item-title {
+      font-size: 13.8px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .item-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .item-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-style: italic;
+      margin-bottom: 4px;
+    }
+
+    ul {
+      padding-left: 18px;
+      margin-top: 4px;
+    }
+
+    li {
+      margin-bottom: 3px;
+      color: #1f2937;
+    }
+
+    @media (max-width: 820px) {
+      .page {
+        width: 100%;
+        min-height: auto;
+        padding: 20px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .page {
+        box-shadow: none !important;
+        width: 100%;
+        min-height: auto;
+        padding: 15mm 18mm;
+        border-radius: 0;
+      }
+      @page {
+        size: A4;
+        margin: 0;
+      }
+    }
+    .hidden {
+  display: none !important;
+}
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a href="index.html" class="btn">← Quay lại Portfolio</a>
+    <div class="toolbar-group">
+      <button id="editBtn" class="btn hidden" type="button">✎ Sửa trực tiếp</button>
+      <button id="resetBtn" class="btn hidden" type="button" title="Khôi phục nội dung CV gốc">↺ Mặc định</button>
+      <button class="btn btn-primary" type="button" onclick="window.print()">In / Lưu PDF A4</button>
+    </div>
+  </div>
+
+  <main id="cvPaper" class="page">
+    <header>
+      <h1>Nguyễn Thái Hưng</h1>
+      <div class="role">Thực tập sinh Lập trình viên &nbsp;|&nbsp; C++ · Python</div>
+      <div class="contact">
+        <span>TP. Hồ Chí Minh</span>
+        <span>•</span>
+        <a href="tel:0333381617">0333 381 617</a>
+        <span>•</span>
+        <a href="mailto:hwng5496@gmail.com">hwng5496@gmail.com</a>
+        <span>•</span>
+        <a href="https://github.com/bibibizz5496" target="_blank" rel="noreferrer">github.com/bibibizz5496</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>Giới thiệu</h2>
+      <p>
+        Sinh viên năm 2 ngành Công nghệ thông tin tại Cao đẳng Kỹ thuật Cao Thắng, có nền tảng về cấu trúc dữ liệu, giải thuật và xây dựng ứng dụng web với PHP/MySQL. Hiện tập trung phát triển chuyên sâu <strong>C++, Python</strong> và ứng dụng AI. Mong muốn tìm vị trí thực tập để tham gia phát triển sản phẩm, rèn luyện kỹ năng kiểm thử và làm việc với mã nguồn thực tế.
+      </p>
+    </section>
+
+    <section>
+      <h2>Kỹ năng kỹ thuật</h2>
+      <div class="skills-grid">
+        <div class="skill-row"><strong>Ngôn ngữ:</strong> C++, Python, PHP, C#</div>
+        <div class="skill-row"><strong>Nền tảng:</strong> Cấu trúc dữ liệu &amp; Giải thuật, Lập trình hướng đối tượng (OOP cơ bản)</div>
+        <div class="skill-row"><strong>Web &amp; Cơ sở dữ liệu:</strong> HTML, CSS, PHP (PDO), SQL, MySQL, PostgreSQL</div>
+        <div class="skill-row"><strong>Công cụ:</strong> Git, GitHub, VS Code, XAMPP, Windows</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Dự án</h2>
+
+      <div class="item">
+        <div class="item-head">
+          <div class="item-title">Website bán hàng – Tiệm Vặt Bá Dơ</div>
+          <div class="item-meta">Dự án môn học</div>
+        </div>
+        <div class="item-sub">PHP, MySQL, HTML, CSS</div>
+        <ul>
+          <li>Xây dựng website bán đồ ăn vặt và đồ uống, kết nối PHP với MySQL thông qua <strong>PDO</strong>.</li>
+          <li>Triển khai đầy đủ luồng xác thực: đăng nhập, quản lý tài khoản, đổi mật khẩu và đăng xuất.</li>
+          <li>Xây dựng phân quyền <strong>Người dùng / Quản trị viên</strong> và hiển thị chức năng quản trị theo vai trò.</li>
+          <li>Tổ chức mã nguồn theo từng module trang chức năng và tách riêng lớp giao diện CSS.</li>
+        </ul>
+      </div>
+
+      <div class="item">
+        <div class="item-head">
+          <div class="item-title">Portfolio &amp; Blog cá nhân</div>
+          <div class="item-meta">Đang phát triển</div>
+        </div>
+        <div class="item-sub">Next.js, TypeScript, PostgreSQL</div>
+        <ul>
+          <li>Thiết kế kiến trúc ứng dụng theo mô hình modular monolith và chuẩn hóa lược đồ dữ liệu (dự án, kỹ năng, bài viết, hồ sơ).</li>
+          <li>Xây dựng tính năng xuất CV chuẩn A4 trực tiếp từ nguồn dữ liệu hồ sơ dùng chung.</li>
+        </ul>
+      </div>
+
+      <div class="item">
+        <div class="item-head">
+          <div class="item-title">Local AI Studio</div>
+          <div class="item-meta">Đang phát triển</div>
+        </div>
+        <div class="item-sub">Python, Ollama, OpenAI API</div>
+        <ul>
+          <li>Thiết kế luồng điều phối các tác tử AI chạy cục bộ trên Windows qua Ollama, có cơ chế phê duyệt trước mỗi nhóm thay đổi.</li>
+          <li>Tối ưu hóa phương án triển khai theo giới hạn RAM và VRAM của máy cá nhân.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Học vấn</h2>
+      <div class="item">
+        <div class="item-head">
+          <div class="item-title">Cao đẳng Kỹ thuật Cao Thắng — Công nghệ thông tin</div>
+          <div class="item-meta">2024 – Dự kiến 2027</div>
+        </div>
+        <ul>
+          <li>Đã hoàn thành các học phần: Nhập môn lập trình, Cấu trúc dữ liệu và giải thuật.</li>
+          <li>Đang tiếp tục học: Lập trình hướng đối tượng (OOP).</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "thaihung_cv_a4_html_v2";
+    const SESSION_KEY = "thaihung_admin_session_v1";
+    const cvPaper = document.getElementById("cvPaper");
+    const editBtn = document.getElementById("editBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const defaultHtml = cvPaper.innerHTML;
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) cvPaper.innerHTML = saved;
+
+    // Kiểm tra trạng thái Admin từ localStorage (dùng chung với index.html)
+    const isAdmin = localStorage.getItem(SESSION_KEY) === "true";
+    if (isAdmin) {
+      editBtn.classList.remove("hidden");
+      resetBtn.classList.remove("hidden");
+
+      editBtn.addEventListener("click", () => {
+        const isEditing = cvPaper.getAttribute("contenteditable") === "true";
+        if (isEditing) {
+          cvPaper.setAttribute("contenteditable", "false");
+          localStorage.setItem(STORAGE_KEY, cvPaper.innerHTML);
+          editBtn.textContent = "✎ Sửa trực tiếp";
+          editBtn.classList.remove("editing");
+        } else {
+          cvPaper.setAttribute("contenteditable", "true");
+          cvPaper.focus();
+          editBtn.textContent = "✓ Lưu CV";
+          editBtn.classList.add("editing");
+        }
+      });
+
+      cvPaper.addEventListener("input", () => {
+        localStorage.setItem(STORAGE_KEY, cvPaper.innerHTML);
+      });
+
+      resetBtn.addEventListener("click", () => {
+        if (confirm("Khôi phục nội dung CV về mặc định?")) {
+          cvPaper.innerHTML = defaultHtml;
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      });
+    }
+
+    // Bấm Ctrl + Shift + A ngay trên trang CV sẽ chuyển về hộp thoại đăng nhập Admin
+    window.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        window.location.href = "index.html#admin";
+      }
+    });
+  </script>
+</body>
+</html>

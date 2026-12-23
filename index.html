@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nguyễn Thái Hưng — Portfolio &amp; Blog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <!-- Thanh điều hướng -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#home" id="secretLogo" class="logo">&lt;HwngCoElo/&gt;</a>
+      <nav class="nav-links">
+        <a href="#home" class="active">Home</a>
+        <a href="cv.html">CV</a>
+        <a href="#projects">Projects</a>
+        <a href="#blog">Blog</a>
+        <a href="#about">About</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="themeToggle" class="theme-btn" aria-label="Đổi giao diện">☀️ Light</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Thanh công cụ nổi chỉ hiện khi đã đăng nhập Admin -->
+  <div id="adminBar" class="admin-bar hidden">
+    <span>🔓 <strong>Admin Mode</strong> đang bật</span>
+    <div class="admin-bar-actions">
+      <button id="openDrawerBtn" class="btn-sm btn-primary">Mở Admin Studio</button>
+      <button id="logoutBtn" class="btn-sm btn-ghost">Đăng xuất</button>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- HOME / HERO -->
+    <!-- HOME / HERO -->
+    <section id="home" class="hero">
+      <div class="hero-grid">
+        <div class="hero-left">
+          <div id="heroBadge" class="badge">● Sinh viên năm 2 · Cao đẳng Kỹ thuật Cao Thắng</div>
+          <h1 id="heroTitle">Nguyễn Thái Hưng — <span class="gradient-text">Hướng tới Data Analyst</span></h1>
+          <p id="heroLead" class="lead">
+            Sinh viên Công nghệ thông tin yêu thích phân tích dữ liệu, lập trình C++ / Python và xây dựng các ứng dụng web sạch sẽ, thực tế.
+          </p>
+          <div class="cta-group">
+            <a href="#projects" class="btn btn-primary">Xem Projects</a>
+            <a href="cv.html" class="btn btn-ghost">Xem CV A4 ↗</a>
+            <a id="heroGithub" href="https://github.com/bibibizz5496" target="_blank" rel="noreferrer" class="btn btn-ghost">GitHub ↗</a>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="data-card">
+            <div class="data-card-head">
+              <span class="mono muted">data_pipeline.py</span>
+              <span class="status-dot">● live</span>
+            </div>
+
+            <div class="kpi-row">
+              <div class="kpi">
+                <span class="kpi-label">Focus</span>
+                <span class="kpi-val cyan">Data</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Core</span>
+                <span class="kpi-val">SQL · Py</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Base</span>
+                <span class="kpi-val">C++</span>
+              </div>
+            </div>
+
+            <div class="mini-chart">
+              <div class="chart-bar" style="--h: 38%"></div>
+              <div class="chart-bar" style="--h: 62%"></div>
+              <div class="chart-bar" style="--h: 48%"></div>
+              <div class="chart-bar" style="--h: 78%"></div>
+              <div class="chart-bar" style="--h: 56%"></div>
+              <div class="chart-bar active" style="--h: 92%"></div>
+              <div class="chart-bar" style="--h: 70%"></div>
+            </div>
+
+            <pre class="mini-code mono"><code><span class="kw">SELECT</span> skill, level
+<span class="kw">FROM</span> thai_hung_stack
+<span class="kw">ORDER BY</span> impact <span class="kw">DESC</span>;</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="section">
+      <div class="section-head">
+        <p class="eyebrow">01 / About</p>
+        <h2>Giới thiệu</h2>
+      </div>
+      <p id="aboutText" class="lead">
+        Tôi là Nguyễn Thái Hưng, sinh viên năm 2 ngành Công nghệ thông tin tại Trường Cao đẳng Kỹ thuật Cao Thắng (TP. Hồ Chí Minh). Tôi đang tập trung xây dựng nền tảng vững chắc về SQL, Python, C++ và trực quan hóa dữ liệu để hướng tới vị trí Data Analyst.
+      </p>
+    </section>
+
+    <!-- SKILLS (Trống ban đầu) -->
+    <section id="skills" class="section">
+      <div class="section-head">
+        <p class="eyebrow">02 / Skills</p>
+        <h2>Kỹ năng kỹ thuật</h2>
+      </div>
+      <div id="skillsContainer" class="skills-grid"></div>
+    </section>
+
+    <!-- PROJECTS (Trống ban đầu) -->
+    <section id="projects" class="section">
+      <div class="section-head">
+        <p class="eyebrow">03 / Projects</p>
+        <h2>Dự án tiêu biểu</h2>
+      </div>
+      <div id="projectsContainer" class="card-grid"></div>
+    </section>
+
+    <!-- BLOG (Trống ban đầu) -->
+    <section id="blog" class="section">
+      <div class="section-head row-between">
+        <div>
+          <p class="eyebrow">04 / Blog</p>
+          <h2>Bài viết &amp; Ghi chú học tập</h2>
+        </div>
+        <input id="blogSearch" type="search" class="search-input" placeholder="Tìm bài viết..." />
+      </div>
+      <div id="blogContainer" class="blog-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p class="muted mono">© 2026 Nguyễn Thái Hưng — Portfolio &amp; Knowledge Blog.</p>
+    </div>
+  </footer>
+
+  <!-- Hộp thoại đăng nhập Admin ẩn (mở bằng Ctrl+Shift+A, bấm 5 lần logo, hoặc #admin) -->
+  <div id="loginModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Xác thực Quản trị viên</h3>
+      <p class="muted">Nhập mật khẩu để mở Admin Studio (mặc định: <code>admin123</code>).</p>
+      <form id="loginForm">
+        <input id="loginPassword" type="password" class="input" placeholder="Mật khẩu Admin" required />
+        <p id="loginError" class="error-text hidden">Mật khẩu không chính xác!</p>
+        <div class="modal-actions">
+          <button type="button" id="closeLoginBtn" class="btn btn-ghost">Hủy</button>
+          <button type="submit" class="btn btn-primary">Đăng nhập</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Studio Drawer -->
+  <aside id="adminDrawer" class="drawer hidden">
+    <div class="drawer-head">
+      <h3>⚙️ Admin Studio</h3>
+      <button id="closeDrawerBtn" class="theme-btn">✕ Đóng</button>
+    </div>
+
+    <div class="drawer-tabs">
+      <button class="tab-btn active" data-tab="profile">Giới thiệu</button>
+      <button class="tab-btn" data-tab="skills">Kỹ năng</button>
+      <button class="tab-btn" data-tab="projects">Dự án</button>
+      <button class="tab-btn" data-tab="blog">Blog</button>
+      <button class="tab-btn" data-tab="security">Bảo mật</button>
+    </div>
+
+    <div id="drawerBody" class="drawer-body"></div>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
